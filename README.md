@@ -63,7 +63,7 @@ match pdfcompress::compress(&bytes) {
 
 ## Node.js
 
-`npm install pdfcompress`: ver [npm/README.md](npm/README.md). Publicar: `cd npm && npm publish` (compila e testa antes).
+`npm install @mateusinbessa/pdfcompress`: ver [npm/README.md](npm/README.md). Publicar: `cd npm && npm publish --access public` (compila e testa antes).
 
 ## Linha de comando (outras linguagens)
 

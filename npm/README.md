@@ -1,15 +1,15 @@
-# pdfcompress
+# @mateusinbessa/pdfcompress
 
 Comprime PDFs para **menos de 10 MB** (limite: 9,99 MB). O binário em Rust já vem no pacote: não precisa de Rust, Ghostscript nem outra dependência.
 
 Plataformas: Linux x64 (glibc ou Alpine/musl, inclusive Docker) e Windows x64. Node 18+.
 
 ```sh
-npm install pdfcompress
+npm install @mateusinbessa/pdfcompress
 ```
 
 ```js
-const { compressPdf, TARGET } = require('pdfcompress');
+const { compressPdf, TARGET } = require('@mateusinbessa/pdfcompress');
 
 // Exemplo com multer (memoryStorage), depois do upload:
 if (req.file.mimetype === 'application/pdf' && req.file.size > TARGET) {

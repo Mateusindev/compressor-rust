@@ -1,5 +1,5 @@
 {
-  "name": "pdfcompress",
+  "name": "@mateusinbessa/pdfcompress",
   "version": "0.2.0",
   "description": "Comprime PDFs para menos de 10 MB. Binário Rust incluído, sem dependências.",
   "main": "index.js",
