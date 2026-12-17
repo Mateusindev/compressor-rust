@@ -27,4 +27,23 @@ if (req.file.mimetype === 'application/pdf' && req.file.size > TARGET) {
 - Uma compressão por vez (fila interna), porque cada uma já usa todos os núcleos.
 - Memória: um PDF de 35 MB com 6 imagens de 2500×2500 px usou ~900 MB durante a compressão. Dimensione o limite do container.
 
+## Executável em outro lugar (`PDFCOMPRESS_BIN`)
+
+Por padrão o executável é lido de `node_modules/@mateusinbessa/pdfcompress/bin/`. Se ele não estiver lá, por exemplo num binário `bun build --compile` ou numa imagem distroless sem `node_modules`, aponte a variável `PDFCOMPRESS_BIN` para ele. Ela é lida a cada chamada e também permite usar plataformas que o pacote não traz, desde que você forneça o executável.
+
+```dockerfile
+FROM oven/bun:1 AS build
+WORKDIR /app
+COPY . .
+RUN bun install --frozen-lockfile && bun build --compile src/index.ts --outfile api
+
+FROM gcr.io/distroless/cc-debian12
+COPY --from=build /app/api /app/api
+COPY --from=build /app/node_modules/@mateusinbessa/pdfcompress/bin/pdfcompress-linux-x64 /app/pdfcompress
+ENV PDFCOMPRESS_BIN=/app/pdfcompress
+ENTRYPOINT ["/app/api"]
+```
+
+Se o executável não existir no caminho, `compressPdf` rejeita com `Executável do pdfcompress não encontrado em <caminho>. Defina PDFCOMPRESS_BIN.`
+
 Como funciona e código-fonte: https://github.com/Mateusindev/compressor-rust

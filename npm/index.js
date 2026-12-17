@@ -9,15 +9,24 @@ const BIN = { 'linux-x64': 'pdfcompress-linux-x64', 'win32-x64': 'pdfcompress-wi
   `${process.platform}-${process.arch}`
 ];
 
-function run(buffer, timeout) {
+// Lida a cada chamada: em binários `bun build --compile`, __dirname aponta para um FS virtual.
+function binPath() {
+  return process.env.PDFCOMPRESS_BIN || (BIN && path.join(__dirname, 'bin', BIN));
+}
+
+function run(buffer, timeout, bin) {
   return new Promise((resolve, reject) => {
-    const p = spawn(path.join(__dirname, 'bin', BIN), [], { timeout });
+    const p = spawn(bin, [], { timeout });
     const out = [];
     const err = [];
     p.stdout.on('data', (c) => out.push(c));
     p.stderr.on('data', (c) => err.push(c));
     p.stdin.on('error', () => {}); // processo morreu antes de ler tudo: o erro vem no 'close'
-    p.on('error', reject);
+    p.on('error', (e) => {
+      if (e.code === 'ENOENT') e = new Error(`Executável do pdfcompress não encontrado em ${bin}. Defina PDFCOMPRESS_BIN.`);
+      else if (e.code === 'EACCES') e = new Error(`Executável do pdfcompress sem permissão de execução em ${bin}. Defina PDFCOMPRESS_BIN.`);
+      reject(e);
+    });
     p.on('close', (code, signal) => {
       if (code === 0) return resolve(Buffer.concat(out));
       const msg = Buffer.concat(err).toString().trim();
@@ -35,9 +44,10 @@ let tail = Promise.resolve();
  * Rejeita com a mensagem do compressor se o PDF for inválido ou não couber.
  */
 function compressPdf(buffer, { timeout = 120_000 } = {}) {
-  if (!BIN) return Promise.reject(new Error(`Plataforma não suportada: ${process.platform}-${process.arch}`));
+  const bin = binPath();
+  if (!bin) return Promise.reject(new Error(`Plataforma não suportada: ${process.platform}-${process.arch}. Defina PDFCOMPRESS_BIN.`));
   if (!(buffer instanceof Uint8Array)) return Promise.reject(new TypeError('compressPdf espera um Buffer'));
-  const job = tail.then(() => run(buffer, timeout));
+  const job = tail.then(() => run(buffer, timeout, bin));
   tail = job.catch(() => {});
   return job;
 }
