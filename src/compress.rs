@@ -96,8 +96,17 @@ fn optimize_contents(doc: &mut Document) {
                 let new = content::drop_redundant_fill(&content::regrid(&plain), &mut fill);
                 if new != plain {
                     let mut ns = s.clone();
-                    ns.set_plain_content(new);
-                    let _ = ns.compress();
+                    // Nível 8: com zlib-rs fica do tamanho do 9 (às vezes menor) e ~40% mais rápido.
+                    let mut e =
+                        flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::new(8));
+                    let Ok(z) = std::io::Write::write_all(&mut e, &new).and_then(|_| e.finish())
+                    else {
+                        continue;
+                    };
+                    ns.dict.remove(b"DecodeParms");
+                    ns.dict.set("Filter", "FlateDecode");
+                    ns.set_content(z);
+                    ns.allows_compression = false;
                     out.push((*id, ns));
                 }
             }
@@ -216,7 +225,11 @@ fn recompress_image(doc: &Document, s: &Stream, max_side: u32, quality: u8) -> O
         raw.truncate(len);
         raw
     };
-    let pixel = if comps == 1 { PixelType::U8 } else { PixelType::U8x3 };
+    let pixel = if comps == 1 {
+        PixelType::U8
+    } else {
+        PixelType::U8x3
+    };
     let (raw, nw, nh) = if w.max(h) > max_side {
         let scale = max_side as f64 / w.max(h) as f64;
         let nw = ((w as f64 * scale).round() as u32).max(1);
@@ -231,7 +244,11 @@ fn recompress_image(doc: &Document, s: &Stream, max_side: u32, quality: u8) -> O
     } else {
         (raw, w, h)
     };
-    let color = if comps == 1 { ExtendedColorType::L8 } else { ExtendedColorType::Rgb8 };
+    let color = if comps == 1 {
+        ExtendedColorType::L8
+    } else {
+        ExtendedColorType::Rgb8
+    };
     let mut jpg = Vec::new();
     JpegEncoder::new_with_quality(&mut jpg, quality)
         .encode(&raw, nw, nh, color)

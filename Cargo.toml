@@ -1,14 +1,16 @@
 [package]
 name = "pdfcompress"
-version = "0.2.2"
+version = "0.2.3"
 license = "MIT"
 edition = "2024"
 
 [dependencies]
 eframe = { version = "0.38.1", optional = true, default-features = false, features = ["default_fonts", "glow"] }
 fast_image_resize = { version = "6.2.0", default-features = false, features = ["std"] }
+flate2 = { version = "1.1.11", default-features = false, features = ["zlib-rs"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png"] }
 lopdf = { version = "0.48.0", default-features = false, features = ["rayon"] }
+mimalloc = { version = "0.1.52", default-features = false, features = ["no_thp"] }
 rayon = { version = "1.12.0", default-features = false }
 rfd = { version = "0.18.0", optional = true, default-features = false }
 

@@ -25,7 +25,7 @@ if (req.file.mimetype === 'application/pdf' && req.file.size > TARGET) {
 - `compressPdf(buffer, { timeout = 120000 })` devolve um `Buffer` com no máximo `TARGET` bytes, ou rejeita com o motivo (PDF inválido, com senha ou impossível de reduzir).
 - Cada compressão roda num processo separado: um PDF malformado não derruba a aplicação.
 - Uma compressão por vez (fila interna), porque cada uma já usa todos os núcleos.
-- Memória: um PDF de 35 MB com 6 imagens de 2500×2500 px usou ~410 MB com todos os núcleos (0,7 s). Para reduzir, defina `RAYON_NUM_THREADS` (2 threads: ~250 MB, 1,4 s).
+- Memória: um PDF de 35 MB com 6 imagens de 2500×2500 px usou ~580 MB com todos os núcleos (0,8 s). Para reduzir, defina `RAYON_NUM_THREADS` (2 threads: ~300 MB, 1,5 s).
 
 ## Executável em outro lugar (`PDFCOMPRESS_BIN`)
 

@@ -24,3 +24,7 @@ fn main() -> ExitCode {
         }
     }
 }
+
+// O malloc do musl (binário estático do npm) serializa as threads: 10x mais lento em PDFs de muitos vetores.
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;

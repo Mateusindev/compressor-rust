@@ -49,6 +49,25 @@ fn fmt_fixed(v: i64) -> String {
     s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
+/// Escreve um inteiro em decimal; bem mais rápido que format!/write! (milhões de números por página).
+fn push_int(out: &mut Vec<u8>, v: i64) {
+    let mut buf = [0u8; 20];
+    let mut i = buf.len();
+    let mut u = v.unsigned_abs();
+    loop {
+        i -= 1;
+        buf[i] = b'0' + (u % 10) as u8;
+        u /= 10;
+        if u == 0 {
+            break;
+        }
+    }
+    if v < 0 {
+        out.push(b'-');
+    }
+    out.extend_from_slice(&buf[i..]);
+}
+
 fn gcd(a: i64, b: i64) -> i64 {
     if b == 0 { a } else { gcd(b, a % b) }
 }
@@ -56,7 +75,7 @@ fn gcd(a: i64, b: i64) -> i64 {
 pub fn has_inline_image(content: &[u8]) -> bool {
     content
         .split(|&c| c == b'\n')
-        .any(|l| toks(l).contains(&b"BI".as_slice()))
+        .any(|l| l.split(|c| c.is_ascii_whitespace()).any(|t| t == b"BI"))
 }
 
 /// Transformação A: `1 0 0 1 X Y cm` + linhas de path até `Q` vira `g 0 0 g X Y cm`
@@ -95,9 +114,10 @@ pub fn regrid(content: &[u8]) -> Vec<u8> {
         out.push(b' ');
         out.extend_from_slice(b.y);
         out.extend_from_slice(b" cm\n");
-        for (nums, op) in b.body {
-            for n in nums {
-                out.extend_from_slice((n / g).to_string().as_bytes());
+        let mut nums = b.nums.iter();
+        for (count, op) in b.body {
+            for n in nums.by_ref().take(count) {
+                push_int(&mut out, n / g);
                 out.push(b' ');
             }
             out.extend_from_slice(op);
@@ -118,7 +138,9 @@ struct Block<'a> {
     lines: usize,
     x: &'a [u8],
     y: &'a [u8],
-    body: Vec<(Vec<i64>, &'a [u8])>,
+    /// (quantidade de números da linha, operador); números em `nums`, em ordem.
+    body: Vec<(usize, &'a [u8])>,
+    nums: Vec<i64>,
     grid: i64,
 }
 
@@ -129,6 +151,7 @@ fn parse_block<'a>(lines: &[&'a [u8]]) -> Option<Block<'a>> {
         return None;
     }
     let mut body = Vec::new();
+    let mut all = Vec::new();
     let mut g = 0i64;
     for (k, line) in lines.iter().enumerate().skip(1) {
         let t = toks(line);
@@ -141,20 +164,24 @@ fn parse_block<'a>(lines: &[&'a [u8]]) -> Option<Block<'a>> {
                 x: cm[4],
                 y: cm[5],
                 body,
+                nums: all,
                 grid: g,
             });
         }
         let (op, nums) = t.split_last()?;
         if nums.is_empty() && FILL_OPS.contains(op) {
-            body.push((Vec::new(), *op));
+            body.push((0, *op));
             continue;
         }
         if nums.is_empty() || !PATH_OPS.contains(op) {
             return None;
         }
-        let v: Vec<i64> = nums.iter().map(|n| parse_fixed(n)).collect::<Option<_>>()?;
-        g = v.iter().fold(g, |g, x| gcd(g, x.abs()));
-        body.push((v, *op));
+        for n in nums {
+            let x = parse_fixed(n)?;
+            g = gcd(g, x.abs());
+            all.push(x);
+        }
+        body.push((nums.len(), *op));
     }
     None
 }
