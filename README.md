@@ -61,7 +61,11 @@ match pdfcompress::compress(&bytes) {
 
 `default-features = false` deixa de fora a interface gráfica (egui, rfd). `compress` usa CPU por alguns segundos em PDFs grandes: em servidor async, chame dentro de `tokio::task::spawn_blocking`.
 
-## Linha de comando (Node.js e outras linguagens)
+## Node.js
+
+`npm install pdfcompress`: ver [npm/README.md](npm/README.md). Publicar: `cd npm && npm publish` (compila e testa antes).
+
+## Linha de comando (outras linguagens)
 
 ```sh
 cargo build --release --no-default-features --bin pdfcompress-cli

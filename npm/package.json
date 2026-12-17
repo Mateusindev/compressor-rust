@@ -1,0 +1,19 @@
+{
+  "name": "pdfcompress",
+  "version": "0.2.0",
+  "description": "Comprime PDFs para menos de 10 MB. Binário Rust incluído, sem dependências.",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "files": ["index.js", "index.d.ts", "bin/", "README.md"],
+  "os": ["linux", "win32"],
+  "cpu": ["x64"],
+  "engines": { "node": ">=18" },
+  "keywords": ["pdf", "compress", "compression", "upload"],
+  "repository": { "type": "git", "url": "git+https://github.com/Mateusindev/compressor-rust.git", "directory": "npm" },
+  "license": "MIT",
+  "scripts": {
+    "build": "sh build.sh",
+    "test": "node test.js",
+    "prepublishOnly": "sh build.sh && node test.js"
+  }
+}
