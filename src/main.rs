@@ -329,7 +329,7 @@ impl App {
                 icon_box(ui, 44.0, INK, None, Icon::Compress, MODULE);
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 2.0;
-                    ui.heading("Compressor de PDF");
+                    ui.heading("Συμπιεστής");
                     ui.label(
                         RichText::new("Reduz seus PDFs para menos de 10 MB, sem perda visível.")
                             .color(INK_MUTED),
@@ -718,7 +718,7 @@ fn app_icon() -> egui::IconData {
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("Compressor de PDF")
+            .with_title("Συμπιεστής")
             .with_icon(app_icon())
             .with_inner_size([1100.0, 680.0])
             .with_min_inner_size([560.0, 560.0])
@@ -726,7 +726,7 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     eframe::run_native(
-        "Compressor de PDF",
+        "Συμπιεστής",
         options,
         Box::new(|cc| {
             setup_style(&cc.egui_ctx);

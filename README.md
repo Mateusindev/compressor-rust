@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/icon.png" width="96" alt="Ícone do Compressor de PDF">
+  <img src="assets/icon.png" width="96" alt="Ícone do Συμπιεστής">
 </p>
 
-<h1 align="center">Compressor de PDF</h1>
+<h1 align="center">Συμπιεστής</h1>
 
 <p align="center">
   Reduz PDFs para <b>menos de 10 MB</b>, com o mínimo de perda visível.<br>
