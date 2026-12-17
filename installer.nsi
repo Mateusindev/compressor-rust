@@ -16,6 +16,8 @@ Section
   Delete "$DESKTOP\Compressor de PDF.lnk"
   CreateShortcut "$SMPROGRAMS\Συμπιεστής.lnk" "$INSTDIR\pdfcompress.exe"
   CreateShortcut "$DESKTOP\Συμπιεστής.lnk" "$INSTDIR\pdfcompress.exe"
+  ; Mesmo caminho do .exe: sem isso o Windows mantém o ícone antigo em cache.
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CompressorPDF" "DisplayName" "Συμπιεστής"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CompressorPDF" "DisplayIcon" "$INSTDIR\pdfcompress.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CompressorPDF" "UninstallString" "$\"$INSTDIR\Desinstalar.exe$\""
