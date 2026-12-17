@@ -45,6 +45,52 @@ Se o arquivo não puder ficar abaixo de **9,99 MB**, o compressor mostra um erro
 - Só imagens em escala de cinza ou RGB de 8 bits (JPEG, Flate, LZW ou RunLength) são recomprimidas. CMYK, indexadas, máscaras de bits (`ImageMask`), imagens com `Decode` e formatos como JPEG 2000 ficam como estão.
 - O limite usa MB binário (9,99 × 1024 × 1024 bytes), como a interface exibe.
 
+## Como biblioteca
+
+```toml
+[dependencies]
+pdfcompress = { git = "https://github.com/Mateusindev/compressor-rust", tag = "v0.2.0", default-features = false }
+```
+
+```rust
+match pdfcompress::compress(&bytes) {
+    Ok(menor) => { /* PDF com no máximo pdfcompress::TARGET bytes */ }
+    Err(motivo) => { /* PDF inválido, com senha ou impossível de reduzir abaixo de 9,99 MB */ }
+}
+```
+
+`default-features = false` deixa de fora a interface gráfica (egui, rfd). `compress` usa CPU por alguns segundos em PDFs grandes: em servidor async, chame dentro de `tokio::task::spawn_blocking`.
+
+## Linha de comando (Node.js e outras linguagens)
+
+```sh
+cargo build --release --no-default-features --bin pdfcompress-cli
+pdfcompress-cli < entrada.pdf > saida.pdf
+```
+
+Lê o PDF da entrada padrão e escreve o comprimido na saída padrão. Código de saída `0`: sucesso; `1`: PDF inválido ou impossível de reduzir (motivo no stderr); `2`: erro de leitura/escrita.
+
+Em Node.js, cada compressão roda num processo separado: um PDF malformado não derruba a aplicação e a memória é devolvida ao fim.
+
+```js
+const { spawn } = require('node:child_process');
+
+function compressPdf(buffer) {
+  return new Promise((resolve, reject) => {
+    const p = spawn('pdfcompress-cli', [], { timeout: 120_000 });
+    const out = [], err = [];
+    p.stdout.on('data', (c) => out.push(c));
+    p.stderr.on('data', (c) => err.push(c));
+    p.on('error', reject);
+    p.on('close', (code) =>
+      code === 0 ? resolve(Buffer.concat(out)) : reject(new Error(Buffer.concat(err).toString() || `saída ${code}`)));
+    p.stdin.end(buffer);
+  });
+}
+```
+
+Cada compressão já usa todos os núcleos: limite a 1 ou 2 simultâneas no servidor.
+
 ## Compilando
 
 Requisitos: Rust (edition 2024), o alvo `x86_64-pc-windows-gnu`, MinGW-w64 (`x86_64-w64-mingw32-windres`) e NSIS (`makensis`).

@@ -1,7 +1,6 @@
 #![windows_subsystem = "windows"]
 
-mod compress;
-mod content;
+use pdfcompress::{TARGET, compress, mb};
 
 use eframe::egui;
 use egui::{
@@ -49,10 +48,6 @@ struct Item {
 struct App {
     items: Arc<Mutex<Vec<Item>>>,
     next_id: u64,
-}
-
-fn mb(b: u64) -> String {
-    format!("{:.2} MB", b as f64 / (1024.0 * 1024.0)).replace('.', ",")
 }
 
 fn fam(name: &str) -> FontFamily {
@@ -296,7 +291,7 @@ impl App {
                 let status = std::fs::read(&path)
                     .map_err(|e| e.to_string())
                     .and_then(|data| {
-                        let out_data = compress::compress(&data)?;
+                        let out_data = compress(&data)?;
                         let stem = path.file_stem().unwrap_or_default().to_string_lossy();
                         let out = path.with_file_name(format!("{stem}_comprimido.pdf"));
                         std::fs::write(&out, &out_data).map_err(|e| e.to_string())?;
@@ -603,7 +598,7 @@ fn file_card(ui: &mut Ui, it: &Item) {
                                 reveal(out);
                             }
                             let pct = 100.0 - *after as f64 * 100.0 / *before as f64;
-                            let (fg, bg) = if *after as usize <= compress::TARGET {
+                            let (fg, bg) = if *after as usize <= TARGET {
                                 (OK, OK_SOFT)
                             } else {
                                 (SIGNAL, SIGNAL_SOFT)
@@ -623,7 +618,7 @@ fn file_card(ui: &mut Ui, it: &Item) {
             if let Status::Done { before, after, .. } = it.status {
                 ui.add_space(4.0);
                 let frac = (after as f32 / before.max(1) as f32).clamp(0.0, 1.0);
-                let color = if after as usize <= compress::TARGET {
+                let color = if after as usize <= TARGET {
                     OK
                 } else {
                     SIGNAL

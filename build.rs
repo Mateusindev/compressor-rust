@@ -2,7 +2,10 @@
 fn main() {
     println!("cargo:rerun-if-changed=assets/icon.rc");
     println!("cargo:rerun-if-changed=assets/icon.ico");
-    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+    // Sem a feature "gui" (uso como biblioteca) não há .exe para receber o ícone.
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows")
+        || std::env::var_os("CARGO_FEATURE_GUI").is_none()
+    {
         return;
     }
     let out = format!("{}/icon.o", std::env::var("OUT_DIR").unwrap());
