@@ -1,6 +1,7 @@
+use fast_image_resize::images::Image;
+use fast_image_resize::{FilterType, PixelType, ResizeAlg, ResizeOptions, Resizer};
 use image::codecs::jpeg::JpegEncoder;
-use image::imageops::FilterType;
-use image::{DynamicImage, GrayImage, ImageFormat, RgbImage};
+use image::{ExtendedColorType, ImageFormat};
 use lopdf::{Document, Object, ObjectId, SaveOptions, Stream};
 use rayon::prelude::*;
 use std::collections::HashMap;
@@ -184,8 +185,18 @@ fn recompress_image(doc: &Document, s: &Stream, max_side: u32, quality: u8) -> O
         Err(_) => 1,
     };
     let filters = s.filters().unwrap_or_default();
-    let img = if filters == [b"DCTDecode".as_slice()] {
-        image::load_from_memory_with_format(&s.content, ImageFormat::Jpeg).ok()?
+    // Pixels crus (1 ou 3 bytes por pixel), sem cópias intermediárias.
+    let raw = if filters == [b"DCTDecode".as_slice()] {
+        let img = image::load_from_memory_with_format(&s.content, ImageFormat::Jpeg).ok()?;
+        if (img.width(), img.height()) != (w, h) {
+            return None;
+        }
+        // into_*8 não copia quando o JPEG já está no formato certo.
+        if comps == 1 {
+            img.into_luma8().into_raw()
+        } else {
+            img.into_rgb8().into_raw()
+        }
     } else {
         let lossless_only = filters
             .iter()
@@ -203,33 +214,37 @@ fn recompress_image(doc: &Document, s: &Stream, max_side: u32, quality: u8) -> O
             return None;
         }
         raw.truncate(len);
-        if comps == 1 {
-            DynamicImage::ImageLuma8(GrayImage::from_raw(w, h, raw)?)
-        } else {
-            DynamicImage::ImageRgb8(RgbImage::from_raw(w, h, raw)?)
-        }
+        raw
     };
-    let img = if w.max(h) > max_side {
-        // Triangle: bem mais rápido que Lanczos e suficiente para reduzir.
-        img.resize(max_side, max_side, FilterType::Triangle)
+    let pixel = if comps == 1 { PixelType::U8 } else { PixelType::U8x3 };
+    let (raw, nw, nh) = if w.max(h) > max_side {
+        let scale = max_side as f64 / w.max(h) as f64;
+        let nw = ((w as f64 * scale).round() as u32).max(1);
+        let nh = ((h as f64 * scale).round() as u32).max(1);
+        let src = Image::from_vec_u8(w, h, raw, pixel).ok()?;
+        let mut dst = Image::new(nw, nh, pixel);
+        // Bilinear (= Triangle): bem mais rápido que Lanczos e suficiente para reduzir.
+        let opts = ResizeOptions::new().resize_alg(ResizeAlg::Convolution(FilterType::Bilinear));
+        Resizer::new().resize(&src, &mut dst, &opts).ok()?;
+        drop(src);
+        (dst.into_vec(), nw, nh)
     } else {
-        img
+        (raw, w, h)
     };
+    let color = if comps == 1 { ExtendedColorType::L8 } else { ExtendedColorType::Rgb8 };
     let mut jpg = Vec::new();
-    let enc = JpegEncoder::new_with_quality(&mut jpg, quality);
-    if comps == 1 {
-        img.to_luma8().write_with_encoder(enc).ok()?;
-    } else {
-        img.to_rgb8().write_with_encoder(enc).ok()?;
-    }
+    JpegEncoder::new_with_quality(&mut jpg, quality)
+        .encode(&raw, nw, nh, color)
+        .ok()?;
+    drop(raw);
     if jpg.len() >= s.content.len() {
         return None;
     }
     let mut out = Stream::new(d.clone(), Vec::new());
     out.dict.remove(b"DecodeParms");
     out.dict.set("Filter", "DCTDecode");
-    out.dict.set("Width", img.width() as i64);
-    out.dict.set("Height", img.height() as i64);
+    out.dict.set("Width", nw as i64);
+    out.dict.set("Height", nh as i64);
     out.dict.set("BitsPerComponent", 8);
     out.set_content(jpg);
     out.allows_compression = false;
